@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aether Hub</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            oled: '#0B0D10',
+            card: '#14181F',
+            cardHover: '#1A2029',
+            borderSubtle: '#242B36',
+            amberAccent: '#E5A93B',
+            cyanAccent: '#38BDF8',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Global OLED-friendly styling */
+    html, body {
+      background-color: #050608;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Subtle custom scrollbars */
+    .scroll-area::-webkit-scrollbar {
+      width: 4px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: #242B36;
+      border-radius: 9999px;
+    }
+
+    /* Pulse animation for active voice dictation */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(229, 169, 59, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(229, 169, 59, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(229, 169, 59, 0); }
+    }
+    .mic-active {
+      animation: pulseRing 1.4s infinite;
+      border-color: #E5A93B !important;
+      color: #E5A93B !important;
+      background-color: rgba(229, 169, 59, 0.14) !important;
+    }
+
+    /* Smooth tab fade-in */
+    .tab-panel {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex justify-center items-stretch sm:items-center sm:py-6">
+
+  <!-- Mobile App Shell (Centered on Desktop, Full-Screen on Phone) -->
+  <div id="appShell" class="w-full sm:max-w-[430px] h-screen sm:h-[860px] bg-oled text-gray-100 flex flex-col relative overflow-hidden sm:rounded-[28px] sm:border sm:border-borderSubtle sm:shadow-2xl">
+
+    <!-- Top Status & Brand Bar -->
+    <header class="shrink-0 px-4 pt-3 pb-2.5 border-b border-borderSubtle bg-oled/95 backdrop-blur flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <!-- Inline SVG Brand Emblem -->
+        <div class="w-8 h-8 rounded-xl bg-card border border-borderSubtle flex items-center justify-center">
+          <svg class="w-4 h-4 text-amberAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-wide text-gray-100 leading-tight">Aether Hub</h1>
+          <p id="headerSubtitle" class="text-[11px] text-gray-400">Tier 1 • Offline-First</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <div id="liveTime" class="text-xs font-semibold text-cyanAccent tabular-nums">--:--</div>
+        <div id="liveDate" class="text-[10px] text-gray-400">---</div>
+      </div>
+    </header>
+
+    <!-- Scrollable Content Area -->
+    <main class="flex-1 overflow-y-auto scroll-area px-4 pt-3 pb-24">
+
+      <!-- =========================================
+           TAB 1: TODAY (Tasks, Reminders & Weather)
+           ========================================= -->
+      <section id="tab-today" class="tab-panel space-y-3.5">
+
+        <!-- Simulated Weather Card (Editable Location) -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-oled border border-borderSubtle flex items-center justify-center shrink-0">
+              <svg id="weatherIcon" class="w-5 h-5 text-amberAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="weatherLocationDisplay" class="text-sm font-semibold text-gray-100 truncate">Denver, CO</span>
+                <button id="editLocationBtn" title="Change location" class="text-[10px] px-1.5 py-0.5 rounded-md bg-oled border border-borderSubtle text-gray-400 hover:text-cyanAccent">
+                  Edit
+                </button>
+              </div>
+              <p id="weatherCondition" class="text-xs text-gray-400">Clear • Crisp Mountain Air</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div id="weatherTemp" class="text-xl font-bold text-gray-100 tabular-nums">44°F</div>
+            <div class="text-[10px] text-gray-500">H:49° L:28°</div>
+          </div>
+        </div>
+
+        <!-- Daily Progress Card -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-300">Daily Progress</span>
+            <span id="progressLabel" class="text-xs font-semibold text-amberAccent tabular-nums">0 / 0 done</span>
+          </div>
+          <div class="w-full h-2 bg-oled rounded-full overflow-hidden border border-borderSubtle">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-amberAccent to-cyanAccent transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between mt-2.5">
+            <span id="progressPct" class="text-[11px] text-gray-400">0% complete</span>
+            <button id="resetTasksBtn" class="text-[11px] text-gray-400 hover:text-amberAccent transition-colors px-2 py-1 rounded-lg bg-oled border border-borderSubtle">
+              Reset Day
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Add Task / Reminder + Voice Input -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex gap-2">
+            <input
+              id="taskInput"
+              type="text"
+              placeholder="Add task or reminder..."
+              class="flex-1 bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyanAccent"
+            />
+            <button
+              id="voiceTaskBtn"
+              title="Dictate task"
+              class="w-11 h-11 shrink-0 rounded-xl bg-oled border border-borderSubtle flex items-center justify-center text-gray-300 hover:text-amberAccent hover:border-amberAccent transition-colors"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input
+              id="taskTimeInput"
+              type="time"
+              class="bg-oled border border-borderSubtle rounded-xl px-2.5 py-2 text-xs text-gray-300 focus:outline-none focus:border-cyanAccent"
+            />
+            <select
+              id="taskCategoryInput"
+              class="flex-1 bg-oled border border-borderSubtle rounded-xl px-2.5 py-2 text-xs text-gray-300 focus:outline-none focus:border-cyanAccent"
+            >
+              <option value="Routine">Routine</option>
+              <option value="Work">Work</option>
+              <option value="Study">Study</option>
+              <option value="Health">Health</option>
+              <option value="Creative">Creative</option>
+            </select>
+            <button
+              id="addTaskBtn"
+              class="px-4 py-2 rounded-xl bg-amberAccent text-oled font-semibold text-xs hover:brightness-110 active:scale-[0.98] transition"
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
+        <!-- Task List -->
+        <div id="taskList" class="space-y-2"></div>
+      </section>
+
+      <!-- =========================================
+           TAB 2: DOCS & VOICE (Document Pad)
+           ========================================= -->
+      <section id="tab-docs" class="tab-panel hidden space-y-3">
+
+        <!-- Document Selector Bar -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <select
+              id="docSelector"
+              class="flex-1 bg-oled border border-borderSubtle rounded-xl px-3 py-2 text-xs font-medium text-gray-200 focus:outline-none focus:border-cyanAccent"
+            ></select>
+            <button
+              id="newDocBtn"
+              class="px-3 py-2 rounded-xl bg-cyanAccent/15 border border-cyanAccent/40 text-cyanAccent text-xs font-semibold hover:bg-cyanAccent/25 transition"
+            >
+              + New
+            </button>
+            <button
+              id="deleteDocBtn"
+              title="Delete active document"
+              class="p-2 rounded-xl bg-oled border border-borderSubtle text-gray-400 hover:text-red-400 hover:border-red-500/40 transition"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+            </button>
+          </div>
+          <input
+            id="docTitleInput"
+            type="text"
+            placeholder="Document title..."
+            class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2 text-sm font-semibold text-gray-100 placeholder-gray-500 focus:outline-none focus:border-amberAccent"
+          />
+        </div>
+
+        <!-- Voice & Export Toolbar -->
+        <div class="grid grid-cols-4 gap-2">
+          <button
+            id="docDictateBtn"
+            class="flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl bg-card border border-borderSubtle text-[10px] font-medium text-gray-200 hover:border-amberAccent transition"
+          >
+            <svg class="w-4 h-4 text-amberAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+            </svg>
+            <span id="docDictateLabel">Dictate</span>
+          </button>
+
+          <button
+            id="docSpeakBtn"
+            class="flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl bg-card border border-borderSubtle text-[10px] font-medium text-gray-200 hover:border-cyanAccent transition"
+          >
+            <svg class="w-4 h-4 text-cyanAccent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <span>Read</span>
+          </button>
+
+          <button
+            id="docStopSpeakBtn"
+            class="flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl bg-card border border-borderSubtle text-[10px] font-medium text-gray-200 hover:border-red-400 transition"
+          >
+            <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            </svg>
+            <span>Stop</span>
+          </button>
+
+          <button
+            id="docExportBtn"
+            class="flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl bg-card border border-borderSubtle text-[10px] font-medium text-gray-200 hover:border-amberAccent transition"
+          >
+            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export</span>
+          </button>
+        </div>
+
+        <!-- Document Editor Area -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3 space-y-2">
+          <textarea
+            id="docContentInput"
+            rows="13"
+            placeholder="Start typing or tap Dictate to speak your document..."
+            class="w-full bg-oled border border-borderSubtle rounded-xl p-3 text-sm leading-relaxed text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyanAccent resize-none"
+          ></textarea>
+          <div class="flex items-center justify-between text-[11px] text-gray-400 px-1">
+            <span id="docStats">0 words • 0 chars</span>
+            <div class="flex items-center gap-2">
+              <select id="exportFormatSelect" class="bg-oled border border-borderSubtle rounded-lg px-2 py-1 text-[10px] text-gray-300">
+                <option value="md">.md</option>
+                <option value="txt">.txt</option>
+              </select>
+              <button id="saveDocBtn" class="px-2.5 py-1 rounded-lg bg-amberAccent/15 border border-amberAccent/40 text-amberAccent font-medium hover:bg-amberAccent/25">
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================
+           TAB 3: LESSONS (Weekly Study Tracker)
+           ========================================= -->
+      <section id="tab-lessons" class="tab-panel hidden space-y-3">
+
+        <!-- Progress & Filter Header -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-gray-100">Weekly Curriculum</h2>
+              <p id="lessonProgressText" class="text-[11px] text-gray-400">0 of 19 completed</p>
+            </div>
+            <button id="toggleAddLessonBtn" class="px-3 py-1.5 rounded-xl bg-cyanAccent/15 border border-cyanAccent/40 text-cyanAccent text-xs font-semibold hover:bg-cyanAccent/25 transition">
+              + Topic
+            </button>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex gap-1.5">
+            <button data-filter="all" class="lesson-filter-btn flex-1 py-1.5 rounded-xl text-[11px] font-medium bg-amberAccent text-oled transition">All</button>
+            <button data-filter="active" class="lesson-filter-btn flex-1 py-1.5 rounded-xl text-[11px] font-medium bg-oled border border-borderSubtle text-gray-300 transition">In Progress</button>
+            <button data-filter="done" class="lesson-filter-btn flex-1 py-1.5 rounded-xl text-[11px] font-medium bg-oled border border-borderSubtle text-gray-300 transition">Completed</button>
+          </div>
+
+          <!-- Collapsible Add Custom Topic Form -->
+          <div id="addLessonForm" class="hidden pt-2 border-t border-borderSubtle space-y-2">
+            <input id="newLessonTitle" type="text" placeholder="Custom topic name..." class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyanAccent" />
+            <input id="newLessonSummary" type="text" placeholder="Brief starter focus or summary..." class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyanAccent" />
+            <button id="saveNewLessonBtn" class="w-full py-2 rounded-xl bg-amberAccent text-oled font-semibold text-xs">Add Weekly Topic</button>
+          </div>
+        </div>
+
+        <!-- Lessons List -->
+        <div id="lessonsList" class="space-y-2"></div>
+      </section>
+
+      <!-- =========================================
+           TAB 4: CONVERT (Unit Conversion Calculator)
+           ========================================= -->
+      <section id="tab-convert" class="tab-panel hidden space-y-3.5">
+
+        <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-gray-100">Unit Converter</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-oled border border-borderSubtle text-cyanAccent">Offline Ready</span>
+          </div>
+
+          <!-- Category Selector -->
+          <select id="convCategory" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-xs font-medium text-gray-100 focus:outline-none focus:border-amberAccent">
+            <option value="length">Length (m, km, ft, mi, in, cm)</option>
+            <option value="weight">Weight (kg, g, lb, oz)</option>
+            <option value="temperature">Temperature (°C, °F, K)</option>
+            <option value="storage">Digital Storage (MB, GB, TB, KiB, MiB)</option>
+            <option value="time">Time (sec, min, hr, day)</option>
+            <option value="custom">Currency / Custom Ratio</option>
+          </select>
+
+          <!-- Custom Ratio Input (Visible only when Custom is selected) -->
+          <div id="customRatioWrap" class="hidden bg-oled border border-borderSubtle rounded-xl p-3 space-y-1.5">
+            <label for="customRatioInput" class="block text-[11px] text-gray-400">Custom Multiplier (From → To)</label>
+            <input id="customRatioInput" type="number" step="any" value="0.92" class="w-full bg-card border border-borderSubtle rounded-lg px-2.5 py-1.5 text-xs text-amberAccent focus:outline-none focus:border-amberAccent" />
+          </div>
+
+          <!-- From Input -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] text-gray-400">From</label>
+            <div class="flex gap-2">
+              <input id="convFromValue" type="number" step="any" value="1" class="flex-1 bg-oled border border-borderSubtle rounded-xl px-3 py-3 text-base font-semibold text-gray-100 tabular-nums focus:outline-none focus:border-cyanAccent" />
+              <select id="convFromUnit" class="w-28 bg-oled border border-borderSubtle rounded-xl px-2.5 py-3 text-xs font-medium text-gray-200 focus:outline-none focus:border-cyanAccent"></select>
+            </div>
+          </div>
+
+          <!-- Swap Button -->
+          <div class="flex justify-center">
+            <button id="convSwapBtn" class="px-4 py-1.5 rounded-full bg-oled border border-borderSubtle text-xs font-medium text-amberAccent hover:border-amberAccent flex items-center gap-1.5 transition active:scale-95">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              Swap
+            </button>
+          </div>
+
+          <!-- To Output -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] text-gray-400">Result</label>
+            <div class="flex gap-2">
+              <div id="convResult" class="flex-1 bg-oled border border-borderSubtle rounded-xl px-3 py-3 text-base font-bold text-cyanAccent tabular-nums truncate flex items-center">
+                0
+              </div>
+              <select id="convToUnit" class="w-28 bg-oled border border-borderSubtle rounded-xl px-2.5 py-3 text-xs font-medium text-gray-200 focus:outline-none focus:border-cyanAccent"></select>
+            </div>
+          </div>
+
+          <!-- Formula Display -->
+          <div id="convFormula" class="text-center text-[11px] text-gray-400 pt-1"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="pointer-events-none fixed sm:absolute bottom-20 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-card border border-amberAccent/50 text-xs font-medium text-gray-100 shadow-lg opacity-0 transition-opacity duration-200 whitespace-nowrap max-w-[90%] truncate"></div>
+
+    <!-- Bottom Navigation Bar (One-Handed Friendly) -->
+    <nav class="shrink-0 absolute bottom-0 inset-x-0 bg-oled/95 backdrop-blur border-t border-borderSubtle px-2 py-2 grid grid-cols-4 gap-1 z-30">
+      <button data-tab="today" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-amberAccent bg-card/80 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Today</span>
+      </button>
+
+      <button data-tab="docs" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Docs</span>
+      </button>
+
+      <button data-tab="lessons" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Lessons</span>
+      </button>
+
+      <button data-tab="convert" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+          <line x1="8" y1="6" x2="16" y2="6"></line>
+          <line x1="8" y1="12" x2="10" y2="12"></line>
+          <line x1="14" y1="12" x2="16" y2="12"></line>
+          <line x1="8" y1="16" x2="10" y2="16"></line>
+          <line x1="14" y1="16" x2="16" y2="16"></line>
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Convert</span>
+      </button>
+    </nav>
+
+    <!-- Custom Modal for Editing Weather Location (No alert/prompt used) -->
+    <div id="locationModal" class="hidden absolute inset-0 bg-black/75 z-50 flex items-center justify-center p-5">
+      <div class="w-full bg-card border border-borderSubtle rounded-2xl p-4 space-y-3 shadow-2xl">
+        <h3 class="text-sm font-semibold text-gray-100">Update Weather Location</h3>
+        <input id="modalLocationInput" type="text" placeholder="City, State" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-cyanAccent" />
+        <div class="flex gap-2 justify-end">
+          <button id="cancelLocationBtn" class="px-3 py-1.5 rounded-xl bg-oled border border-borderSubtle text-xs text-gray-300">Cancel</button>
+          <button id="saveLocationBtn" class="px-3.5 py-1.5 rounded-xl bg-amberAccent text-oled font-semibold text-xs">Save</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /*************************************************************
+     * AETHER HUB — STATE, STORAGE & HELPERS
+     *************************************************************/
+    const STORAGE_KEYS = {
+      tasks: 'aether_tasks_v1',
+      docs: 'aether_docs_v1',
+      activeDocId: 'aether_active_doc_v1',
+      lessons: 'aether_lessons_v1',
+      weather: 'aether_weather_v1',
+    };
+
+    const DEFAULT_LESSONS = [
+      { id: 'astro', title: 'Astrology', summary: 'Track natal chart houses, major planetary aspects, and current weekly transits.', completed: false, notes: '' },
+      { id: 'latin', title: 'Latin', summary: 'Drill first-declension nouns, core verb conjugations, and classical aphorisms.', completed: false, notes: '' },
+      { id: 'runes', title: 'Futhark Runes', summary: 'Study the Elder Futhark aettir, phonetic values, and historical inscriptions.', completed: false, notes: '' },
+      { id: 'kabbalah', title: 'Kabbalah', summary: 'Explore the ten Sephirot on the Tree of Life and their symbolic correspondences.', completed: false, notes: '' },
+      { id: 'spanish', title: 'Spanish', summary: 'Practice conversational phrases, high-frequency verbs, and active listening.', completed: false, notes: '' },
+      { id: 'denver', title: 'Denver History', summary: 'Review Mile High origins, historic neighborhoods, music scenes, and civic shifts.', completed: false, notes: '' },
+      { id: 'workout', title: 'Busy-Schedule Workouts', summary: 'High-efficiency 20-minute compound strength and mobility circuits for packed days.', completed: false, notes: '' },
+      { id: 'comm', title: 'Communication Techniques', summary: 'Active listening, clear framing, concise persuasion, and reading subtext.', completed: false, notes: '' },
+      { id: 'prog', title: 'Simple Programming', summary: 'Variables, loops, conditionals, and small utility scripts to automate daily tasks.', completed: false, notes: '' },
+      { id: 'visart', title: 'Visual Art', summary: 'Composition, silhouette clarity, value studies, and visual storytelling basics.', completed: false, notes: '' },
+      { id: 'sculpt', title: 'Sculpting', summary: 'Form blocking, anatomical landmarks, surface texture, and spatial balance.', completed: false, notes: '' },
+      { id: 'exhibit', title: 'Exhibitionism', summary: 'Study performance art, public presence, staging confidence, and audience dynamics.', completed: false, notes: '' },
+      { id: 'psych', title: 'Psychology', summary: 'Cognitive biases, habit loops, memory retention techniques, and motivation.', completed: false, notes: '' },
+      { id: 'algo', title: 'Algorithmic Computing', summary: 'Big-O intuition, sorting, searching, graphs, and structured problem solving.', completed: false, notes: '' },
+      { id: 'design', title: 'Graphic Design', summary: 'Typography hierarchy, grid systems, negative space, and visual balance.', completed: false, notes: '' },
+      { id: 'mktg', title: 'Marketing', summary: 'Audience positioning, narrative hooks, distribution loops, and retention metrics.', completed: false, notes: '' },
+      { id: 'fashion', title: 'Fashion', summary: 'Proportions, layering, fabric textures, and building a cohesive personal uniform.', completed: false, notes: '' },
+      { id: 'color', title: 'Color Theory Psychology', summary: 'Contrast ratios, complementary harmonies, and emotional associations of palettes.', completed: false, notes: '' },
+      { id: 'socio', title: 'Sociology', summary: 'Cultural systems, urban communities, collective behavior, and institutional patterns.', completed: false, notes: '' },
+    ];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        showToast('Storage limit reached on device.');
+      }
+    }
+
+    // Toast notification helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Escape HTML to avoid XSS in user notes/titles
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /*************************************************************
+     * LIVE CLOCK
+     *************************************************************/
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveTime').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('liveDate').textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    /*************************************************************
+     * TAB NAVIGATION
+     *************************************************************/
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabPanels.forEach((p) => p.classList.add('hidden'));
+        const activePanel = document.getElementById(`tab-${target}`);
+        if (activePanel) activePanel.classList.remove('hidden');
+
+        navButtons.forEach((b) => {
+          b.classList.remove('text-amberAccent', 'bg-card/80');
+          b.classList.add('text-gray-400');
+        });
+        btn.classList.add('text-amberAccent', 'bg-card/80');
+        btn.classList.remove('text-gray-400');
+      });
+    });
+
+    /*************************************************************
+     * TAB 1: WEATHER + TODAY TASKS & VOICE
+     *************************************************************/
+    let weatherState = loadJSON(STORAGE_KEYS.weather, {
+      location: 'Denver, CO',
+      temp: 44,
+      condition: 'Clear • Crisp Mountain Air',
+    });
+
+    function renderWeather() {
+      document.getElementById('weatherLocationDisplay').textContent = weatherState.location;
+      document.getElementById('weatherTemp').textContent = `${weatherState.temp}°F`;
+      document.getElementById('weatherCondition').textContent = weatherState.condition;
+    }
+
+    const locationModal = document.getElementById('locationModal');
+    const modalLocationInput = document.getElementById('modalLocationInput');
+
+    document.getElementById('editLocationBtn').addEventListener('click', () => {
+      modalLocationInput.value = weatherState.location;
+      locationModal.classList.remove('hidden');
+      modalLocationInput.focus();
+    });
+    document.getElementById('cancelLocationBtn').addEventListener('click', () => {
+      locationModal.classList.add('hidden');
+    });
+    document.getElementById('saveLocationBtn').addEventListener('click', () => {
+      const loc = modalLocationInput.value.trim();
+      if (loc) {
+        weatherState.location = loc;
+        // Quick deterministic offline simulated temp variation by name length
+        weatherState.temp = 38 + (loc.length * 3) % 34;
+        weatherState.condition = weatherState.temp > 55 ? 'Partly Cloudy • Mild' : 'Clear • Cool Breeze';
+        saveJSON(STORAGE_KEYS.weather, weatherState);
+        renderWeather();
+        showToast(`Location set to ${loc}`);
+      }
+      locationModal.classList.add('hidden');
+    });
+    renderWeather();
+
+    let tasks = loadJSON(STORAGE_KEYS.tasks, [
+      { id: 't1', text: 'Morning 20-min mobility & strength circuit', time: '07:30', category: 'Health', done: false },
+      { id: 't2', text: 'Review Latin & Futhark weekly notes', time: '12:15', category: 'Study', done: false },
+      { id: 't3', text: 'Draft weekly creative outline in Docs', time: '18:00', category: 'Creative', done: false },
+    ]);
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+
+      const doneCount = tasks.filter((t) => t.done).length;
+      const total = tasks.length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('progressLabel').textContent = `${doneCount} / ${total} done`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressPct').textContent = `${pct}% complete`;
+
+      if (total === 0) {
+        list.innerHTML = `<div class="bg-card border border-dashed border-borderSubtle rounded-2xl p-6 text-center text-xs text-gray-500">No tasks for today. Add one above or tap the mic.</div>`;
+        return;
+      }
+
+      tasks.forEach((task) => {
+        const card = document.createElement('div');
+        card.className = `bg-card border border-borderSubtle rounded-2xl p-3 flex items-start gap-3 transition ${task.done ? 'opacity-60' : ''}`;
+        card.innerHTML = `
+          <button data-toggle="${task.id}" class="mt-0.5 w-5 h-5 shrink-0 rounded-lg border flex items-center justify-center transition ${
+            task.done ? 'bg-amberAccent border-amberAccent text-oled' : 'border-gray-500 hover:border-amberAccent'
+          }">
+            ${task.done ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+          </button>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm leading-snug ${task.done ? 'line-through text-gray-400' : 'text-gray-100'}">${escapeHtml(task.text)}</p>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-oled border border-borderSubtle text-cyanAccent">${escapeHtml(task.category)}</span>
+              ${task.time ? `<span class="text-[10px] text-gray-400 tabular-nums">${escapeHtml(task.time)}</span>` : ''}
+            </div>
+          </div>
+          <button data-delete="${task.id}" class="p-1 text-gray-500 hover:text-red-400 transition" title="Delete task">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll('[data-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = tasks.find((t) => t.id === btn.dataset.toggle);
+          if (item) {
+            item.done = !item.done;
+            saveJSON(STORAGE_KEYS.tasks, tasks);
+            renderTasks();
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-delete]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tasks = tasks.filter((t) => t.id !== btn.dataset.delete);
+          saveJSON(STORAGE_KEYS.tasks, tasks);
+          renderTasks();
+          showToast('Task removed');
+        });
+      });
+    }
+
+    function addTaskFromInput() {
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const time = document.getElementById('taskTimeInput').value;
+      const category = document.getElementById('taskCategoryInput').value;
+      tasks.unshift({ id: 't_' + Date.now(), text, time, category, done: false });
+      input.value = '';
+      saveJSON(STORAGE_KEYS.tasks, tasks);
+      renderTasks();
+      showToast('Task added');
+    }
+
+    document.getElementById('addTaskBtn').addEventListener('click', addTaskFromInput);
+    document.getElementById('taskInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTaskFromInput();
+    });
+    document.getElementById('resetTasksBtn').addEventListener('click', () => {
+      tasks = tasks.map((t) => ({ ...t, done: false }));
+      saveJSON(STORAGE_KEYS.tasks, tasks);
+      renderTasks();
+      showToast('Daily tasks reset');
+    });
+    renderTasks();
+
+    /*************************************************************
+     * WEB SPEECH API (Dictation Helper for Tasks & Docs)
+     *************************************************************/
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function startDictation(buttonEl, onTranscript, labelEl = null) {
+      if (!SpeechRecognition) {
+        showToast('Voice dictation not supported in this browser.');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      buttonEl.classList.add('mic-active');
+      if (labelEl) labelEl.textContent = 'Listening...';
+      showToast('Listening... speak now');
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) onTranscript(transcript);
+      };
+      recognition.onerror = () => {
+        showToast('Voice input cancelled or unavailable.');
+      };
+      recognition.onend = () => {
+        buttonEl.classList.remove('mic-active');
+        if (labelEl) labelEl.textContent = 'Dictate';
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        buttonEl.classList.remove('mic-active');
+        if (labelEl) labelEl.textContent = 'Dictate';
+      }
+    }
+
+    document.getElementById('voiceTaskBtn').addEventListener('click', (e) => {
+      startDictation(e.currentTarget, (text) => {
+        document.getElementById('taskInput').value = text;
+        addTaskFromInput();
+      });
+    });
+
+    /*************************************************************
+     * TAB 2: DOCS & VOICE PAD
+     *************************************************************/
+    let docs = loadJSON(STORAGE_KEYS.docs, [
+      {
+        id: 'doc_welcome',
+        title: 'Aether Command Notes',
+        content: 'Welcome to Aether Hub Docs.\n\nUse this space to draft structured notes, essays, or study summaries offline. Tap Dictate to append spoken text, Read to hear it aloud, or Export to save as Markdown (.md) or plain text (.txt).',
+      },
+    ]);
+    let activeDocId = localStorage.getItem(STORAGE_KEYS.activeDocId) || (docs[0] && docs[0].id);
+
+    const docSelector = document.getElementById('docSelector');
+    const docTitleInput = document.getElementById('docTitleInput');
+    const docContentInput = document.getElementById('docContentInput');
+    const docStats = document.getElementById('docStats');
+
+    function updateDocStats() {
+      const text = docContentInput.value;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      docStats.textContent = `${words} words • ${text.length} chars`;
+    }
+
+    function renderDocsSelector() {
+      docSelector.innerHTML = '';
+      docs.forEach((doc) => {
+        const opt = document.createElement('option');
+        opt.value = doc.id;
+        opt.textContent = doc.title || 'Untitled Document';
+        if (doc.id === activeDocId) opt.selected = true;
+        docSelector.appendChild(opt);
+      });
+
+      const active = docs.find((d) => d.id === activeDocId) || docs[0];
+      if (active) {
+        activeDocId = active.id;
+        docTitleInput.value = active.title;
+        docContentInput.value = active.content;
+        updateDocStats();
+      } else {
+        docTitleInput.value = '';
+        docContentInput.value = '';
+        updateDocStats();
+      }
+    }
+
+    function persistActiveDoc(silent = true) {
+      const active = docs.find((d) => d.id === activeDocId);
+      if (!active) return;
+      active.title = docTitleInput.value.trim() || 'Untitled Document';
+      active.content = docContentInput.value;
+      saveJSON(STORAGE_KEYS.docs, docs);
+      localStorage.setItem(STORAGE_KEYS.activeDocId, activeDocId);
+      const selectedOpt = docSelector.querySelector(`option[value="${activeDocId}"]`);
+      if (selectedOpt) selectedOpt.textContent = active.title;
+      updateDocStats();
+      if (!silent) showToast('Document saved locally');
+    }
+
+    docSelector.addEventListener('change', () => {
+      activeDocId = docSelector.value;
+      localStorage.setItem(STORAGE_KEYS.activeDocId, activeDocId);
+      renderDocsSelector();
+    });
+    docTitleInput.addEventListener('input', () => persistActiveDoc(true));
+    docContentInput.addEventListener('input', () => persistActiveDoc(true));
+    document.getElementById('saveDocBtn').addEventListener('click', () => persistActiveDoc(false));
+
+    document.getElementById('newDocBtn').addEventListener('click', () => {
+      const newDoc = { id: 'doc_' + Date.now(), title: `Document ${docs.length + 1}`, content: '' };
+      docs.unshift(newDoc);
+      activeDocId = newDoc.id;
+      saveJSON(STORAGE_KEYS.docs, docs);
+      localStorage.setItem(STORAGE_KEYS.activeDocId, activeDocId);
+      renderDocsSelector();
+      docTitleInput.focus();
+      showToast('New document created');
+    });
+
+    document.getElementById('deleteDocBtn').addEventListener('click', () => {
+      if (docs.length <= 1) {
+        docs[0].title = 'Untitled Document';
+        docs[0].content = '';
+        saveJSON(STORAGE_KEYS.docs, docs);
+        renderDocsSelector();
+        showToast('Document cleared');
+        return;
+      }
+      docs = docs.filter((d) => d.id !== activeDocId);
+      activeDocId = docs[0].id;
+      saveJSON(STORAGE_KEYS.docs, docs);
+      localStorage.setItem(STORAGE_KEYS.activeDocId, activeDocId);
+      renderDocsSelector();
+      showToast('Document deleted');
+    });
+
+    // Dictate into active document
+    document.getElementById('docDictateBtn').addEventListener('click', (e) => {
+      startDictation(
+        e.currentTarget,
+        (text) => {
+          const spacer = docContentInput.value && !docContentInput.value.endsWith(' ') && !docContentInput.value.endsWith('\n') ? ' ' : '';
+          docContentInput.value += spacer + text;
+          persistActiveDoc(true);
+          showToast('Dictation appended');
+        },
+        document.getElementById('docDictateLabel')
+      );
+    });
+
+    // Read aloud (Text-to-Speech)
+    document.getElementById('docSpeakBtn').addEventListener('click', () => {
+      if (!('speechSynthesis' in window)) {
+        showToast('Text-to-speech not supported in this browser.');
+        return;
+      }
+      const text = docContentInput.value.trim();
+      if (!text) {
+        showToast('Document is empty');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
+      showToast('Reading document aloud...');
+    });
+
+    document.getElementById('docStopSpeakBtn').addEventListener('click', () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        showToast('Playback stopped');
+      }
+    });
+
+    // Export Document
+    document.getElementById('docExportBtn').addEventListener('click', () => {
+      const ext = document.getElementById('exportFormatSelect').value;
+      const title = (docTitleInput.value.trim() || 'aether-document').replace(/[^\w\-]+/g, '_');
+      const content = ext === 'md' ? `# ${docTitleInput.value.trim() || 'Untitled'}\n\n${docContentInput.value}` : docContentInput.value;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${title}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${title}.${ext}`);
+    });
+
+    renderDocsSelector();
+
+    /*************************************************************
+     * TAB 3: WEEKLY LESSONS TRACKER
+     *************************************************************/
+    let lessons = loadJSON(STORAGE_KEYS.lessons, DEFAULT_LESSONS);
+    let currentLessonFilter = 'all';
+    let expandedLessonId = null;
+
+    function renderLessons() {
+      const list = document.getElementById('lessonsList');
+      list.innerHTML = '';
+
+      const doneCount = lessons.filter((l) => l.completed).length;
+      document.getElementById('lessonProgressText').textContent = `${doneCount} of ${lessons.length} completed`;
+
+      const filtered = lessons.filter((l) => {
+        if (currentLessonFilter === 'active') return !l.completed;
+        if (currentLessonFilter === 'done') return l.completed;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-card border border-dashed border-borderSubtle rounded-2xl p-6 text-center text-xs text-gray-500">No topics match this filter.</div>`;
+        return;
+      }
+
+      filtered.forEach((lesson) => {
+        const isExpanded = expandedLessonId === lesson.id;
+        const card = document.createElement('div');
+        card.className = 'bg-card border border-borderSubtle rounded-2xl overflow-hidden transition';
+        card.innerHTML = `
+          <div class="p-3 flex items-center gap-3">
+            <button data-lesson-toggle="${lesson.id}" class="w-5 h-5 shrink-0 rounded-lg border flex items-center justify-center transition ${
+              lesson.completed ? 'bg-cyanAccent border-cyanAccent text-oled' : 'border-gray-500 hover:border-cyanAccent'
+            }">
+              ${lesson.completed ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+            </button>
+            <button data-lesson-expand="${lesson.id}" class="flex-1 text-left min-w-0">
+              <div class="text-sm font-medium truncate ${lesson.completed ? 'text-gray-400 line-through' : 'text-gray-100'}">${escapeHtml(lesson.title)}</div>
+              <div class="text-[11px] text-gray-400 truncate">${escapeHtml(lesson.summary)}</div>
+            </button>
+            <button data-lesson-expand="${lesson.id}" class="p-1 text-gray-400 transition-transform ${isExpanded ? 'rotate-180 text-amberAccent' : ''}">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+          </div>
+          ${
+            isExpanded
+              ? `
+          <div class="px-3 pb-3 pt-2 border-t border-borderSubtle bg-oled/50 space-y-2">
+            <p class="text-xs text-gray-300 leading-relaxed"><span class="text-amberAccent font-medium">Starter Focus:</span> ${escapeHtml(lesson.summary)}</p>
+            <textarea
+              data-lesson-note="${lesson.id}"
+              rows="3"
+              placeholder="Write your personal study notes for ${escapeHtml(lesson.title)}..."
+              class="w-full bg-oled border border-borderSubtle rounded-xl p-2.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyanAccent resize-none"
+            >${escapeHtml(lesson.notes || '')}</textarea>
+          </div>`
+              : ''
+          }
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll('[data-lesson-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = lessons.find((l) => l.id === btn.dataset.lessonToggle);
+          if (item) {
+            item.completed = !item.completed;
+            saveJSON(STORAGE_KEYS.lessons, lessons);
+            renderLessons();
+            showToast(item.completed ? `Completed: ${item.title}` : `Reopened: ${item.title}`);
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-lesson-expand]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.lessonExpand;
+          expandedLessonId = expandedLessonId === id ? null : id;
+          renderLessons();
+        });
+      });
+
+      list.querySelectorAll('[data-lesson-note]').forEach((ta) => {
+        ta.addEventListener('input', () => {
+          const item = lessons.find((l) => l.id === ta.dataset.lessonNote);
+          if (item) {
+            item.notes = ta.value;
+            saveJSON(STORAGE_KEYS.lessons, lessons);
+          }
+        });
+      });
+    }
+
+    document.querySelectorAll('.lesson-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentLessonFilter = btn.dataset.filter;
+        document.querySelectorAll('.lesson-filter-btn').forEach((b) => {
+          b.className = 'lesson-filter-btn flex-1 py-1.5 rounded-xl text-[11px] font-medium bg-oled border border-borderSubtle text-gray-300 transition';
+        });
+        btn.className = 'lesson-filter-btn flex-1 py-1.5 rounded-xl text-[11px] font-medium bg-amberAccent text-oled transition';
+        renderLessons();
+      });
+    });
+
+    document.getElementById('toggleAddLessonBtn').addEventListener('click', () => {
+      document.getElementById('addLessonForm').classList.toggle('hidden');
+    });
+
+    document.getElementById('saveNewLessonBtn').addEventListener('click', () => {
+      const title = document.getElementById('newLessonTitle').value.trim();
+      if (!title) return;
+      const summary = document.getElementById('newLessonSummary').value.trim() || 'Weekly self-directed study focus and notes.';
+      lessons.unshift({ id: 'l_' + Date.now(), title, summary, completed: false, notes: '' });
+      document.getElementById('newLessonTitle').value = '';
+      document.getElementById('newLessonSummary').value = '';
+      document.getElementById('addLessonForm').classList.add('hidden');
+      saveJSON(STORAGE_KEYS.lessons, lessons);
+      renderLessons();
+      showToast(`Added topic: ${title}`);
+    });
+
+    renderLessons();
+
+    /*************************************************************
+     * TAB 4: OFFLINE CONVERSION CALCULATOR
+     *************************************************************/
+    const CONV_UNITS = {
+      length: {
+        base: 'm',
+        factors: { m: 1, km: 1000, ft: 0.3048, mi: 1609.344, in: 0.0254, cm: 0.01 },
+      },
+      weight: {
+        base: 'kg',
+        factors: { kg: 1, g: 0.001, lb: 0.45359237, oz: 0.028349523125 },
+      },
+      storage: {
+        base: 'MB',
+        factors: { MB: 1, GB: 1000, TB: 1000000, KiB: 0.001024, MiB: 1.048576 },
+      },
+      time: {
+        base: 'sec',
+        factors: { sec: 1, min: 60, hr: 3600, day: 86400 },
+      },
+      temperature: {
+        units: ['°C', '°F', 'K'],
+      },
+      custom: {
+        units: ['USD', 'EUR'],
+      },
+    };
+
+    const convCategory = document.getElementById('convCategory');
+    const convFromValue = document.getElementById('convFromValue');
+    const convFromUnit = document.getElementById('convFromUnit');
+    const convToUnit = document.getElementById('convToUnit');
+    const convResult = document.getElementById('convResult');
+    const convFormula = document.getElementById('convFormula');
+    const customRatioWrap = document.getElementById('customRatioWrap');
+    const customRatioInput = document.getElementById('customRatioInput');
+
+    function populateConvUnits() {
+      const cat = convCategory.value;
+      const conf = CONV_UNITS[cat];
+      const keys = conf.units || Object.keys(conf.factors);
+
+      convFromUnit.innerHTML = '';
+      convToUnit.innerHTML = '';
+      keys.forEach((u, idx) => {
+        const o1 = new Option(u, u);
+        const o2 = new Option(u, u);
+        convFromUnit.add(o1);
+        convToUnit.add(o2);
+        if (idx === 1) convToUnit.selectedIndex = 1;
+      });
+
+      customRatioWrap.classList.toggle('hidden', cat !== 'custom');
+      calculateConversion();
+    }
+
+    function formatNumber(n) {
+      if (!isFinite(n)) return '—';
+      if (Math.abs(n) !== 0 && (Math.abs(n) < 0.0001 || Math.abs(n) >= 1e9)) {
+        return n.toExponential(4);
+      }
+      return parseFloat(n.toFixed(6)).toString();
+    }
+
+    function calculateConversion() {
+      const cat = convCategory.value;
+      const val = parseFloat(convFromValue.value);
+      const from = convFromUnit.value;
+      const to = convToUnit.value;
+
+      if (isNaN(val)) {
+        convResult.textContent = '0';
+        convFormula.textContent = '';
+        return;
+      }
+
+      let res = val;
+
+      if (cat === 'temperature') {
+        let c = val;
+        if (from === '°F') c = (val - 32) * (5 / 9);
+        else if (from === 'K') c = val - 273.15;
+
+        if (to === '°C') res = c;
+        else if (to === '°F') res = c * (9 / 5) + 32;
+        else if (to === 'K') res = c + 273.15;
+
+        convFormula.textContent = `${val} ${from} → ${formatNumber(res)} ${to}`;
+      } else if (cat === 'custom') {
+        const ratio = parseFloat(customRatioInput.value) || 1;
+        res = from === to ? val : val * ratio;
+        convFormula.textContent = `Custom ratio: 1 ${from} = ${ratio} ${to}`;
+      } else {
+        const factors = CONV_UNITS[cat].factors;
+        const baseVal = val * factors[from];
+        res = baseVal / factors[to];
+        convFormula.textContent = `1 ${from} = ${formatNumber(factors[from] / factors[to])} ${to}`;
+      }
+
+      convResult.textContent = formatNumber(res);
+    }
+
+    convCategory.addEventListener('change', populateConvUnits);
+    convFromValue.addEventListener('input', calculateConversion);
+    convFromUnit.addEventListener('change', calculateConversion);
+    convToUnit.addEventListener('change', calculateConversion);
+    customRatioInput.addEventListener('input', calculateConversion);
+
+    document.getElementById('convSwapBtn').addEventListener('click', () => {
+      const tmp = convFromUnit.value;
+      convFromUnit.value = convToUnit.value;
+      convToUnit.value = tmp;
+      if (convCategory.value === 'custom') {
+        const r = parseFloat(customRatioInput.value);
+        if (r && r !== 0) customRatioInput.value = parseFloat((1 / r).toFixed(6));
+      }
+      calculateConversion();
+    });
+
+    populateConvUnits();
+  </script>
+</body>
+</html>
